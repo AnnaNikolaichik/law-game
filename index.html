@@ -1,0 +1,425 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Правовая игра — Своя игра</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Segoe UI', Tahoma, sans-serif;
+    background: linear-gradient(135deg, #1e3c72 0%, #2a5298 50%, #7e22ce 100%);
+    min-height: 100vh;
+    color: #fff;
+    padding: 20px;
+  }
+  h1 {
+    text-align: center;
+    font-size: 2.4em;
+    margin-bottom: 10px;
+    text-shadow: 0 0 20px rgba(255,215,0,0.7);
+    color: #ffd700;
+  }
+  .subtitle {
+    text-align: center;
+    margin-bottom: 20px;
+    opacity: 0.85;
+    font-size: 1.05em;
+  }
+
+  /* Teams */
+  .teams {
+    display: flex;
+    justify-content: center;
+    gap: 20px;
+    flex-wrap: wrap;
+    margin-bottom: 25px;
+  }
+  .team {
+    background: rgba(255,255,255,0.1);
+    border: 2px solid rgba(255,255,255,0.2);
+    border-radius: 15px;
+    padding: 15px 25px;
+    min-width: 200px;
+    text-align: center;
+    transition: all 0.3s;
+    backdrop-filter: blur(10px);
+  }
+  .team.active {
+    border-color: #ffd700;
+    background: rgba(255,215,0,0.2);
+    box-shadow: 0 0 25px rgba(255,215,0,0.6);
+    transform: scale(1.05);
+  }
+  .team-name {
+    font-size: 1.2em;
+    font-weight: 600;
+    margin-bottom: 6px;
+  }
+  .team-score {
+    font-size: 1.8em;
+    font-weight: bold;
+    color: #ffd700;
+  }
+
+  /* Board */
+  .board {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 10px;
+    max-width: 1200px;
+    margin: 0 auto;
+  }
+  .category {
+    background: linear-gradient(135deg, #7e22ce, #a855f7);
+    padding: 15px 8px;
+    text-align: center;
+    border-radius: 12px;
+    font-weight: bold;
+    font-size: 1em;
+    min-height: 90px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 4px 15px rgba(0,0,0,0.3);
+    border: 2px solid rgba(255,255,255,0.2);
+  }
+  .cell {
+    background: linear-gradient(135deg, #1e3c72, #2a5298);
+    border: 2px solid rgba(255,215,0,0.4);
+    padding: 20px 5px;
+    text-align: center;
+    border-radius: 12px;
+    font-size: 1.5em;
+    font-weight: bold;
+    color: #ffd700;
+    cursor: pointer;
+    transition: all 0.2s;
+    min-height: 80px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    user-select: none;
+  }
+  .cell:hover:not(.used) {
+    transform: translateY(-3px) scale(1.05);
+    box-shadow: 0 8px 25px rgba(255,215,0,0.5);
+    background: linear-gradient(135deg, #2a5298, #7e22ce);
+  }
+  .cell.used {
+    background: rgba(255,255,255,0.05);
+    color: rgba(255,255,255,0.2);
+    cursor: default;
+    border-color: rgba(255,255,255,0.1);
+  }
+
+  /* Modal */
+  .modal-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.85);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 100;
+    padding: 20px;
+  }
+  .modal-overlay.show { display: flex; }
+  .modal {
+    background: linear-gradient(135deg, #1e3c72, #2a5298);
+    border: 3px solid #ffd700;
+    border-radius: 20px;
+    padding: 40px;
+    max-width: 700px;
+    width: 100%;
+    text-align: center;
+    box-shadow: 0 0 60px rgba(255,215,0,0.5);
+    animation: popIn 0.3s ease;
+  }
+  @keyframes popIn {
+    from { transform: scale(0.7); opacity: 0; }
+    to { transform: scale(1); opacity: 1; }
+  }
+  .modal-category {
+    color: #ffd700;
+    font-size: 1em;
+    margin-bottom: 8px;
+    opacity: 0.9;
+  }
+  .modal-cost {
+    font-size: 1.4em;
+    color: #ffd700;
+    margin-bottom: 20px;
+    font-weight: bold;
+  }
+  .modal-question {
+    font-size: 1.3em;
+    line-height: 1.5;
+    margin-bottom: 25px;
+    padding: 20px;
+    background: rgba(0,0,0,0.3);
+    border-radius: 12px;
+  }
+  .modal-answer {
+    font-size: 1.5em;
+    font-weight: bold;
+    color: #4ade80;
+    padding: 20px;
+    background: rgba(74, 222, 128, 0.15);
+    border: 2px dashed #4ade80;
+    border-radius: 12px;
+    margin-bottom: 25px;
+    display: none;
+  }
+  .modal-answer.show { display: block; }
+  .modal-actions {
+    display: flex;
+    gap: 10px;
+    justify-content: center;
+    flex-wrap: wrap;
+  }
+  button {
+    padding: 14px 24px;
+    font-size: 1em;
+    font-weight: 600;
+    border: none;
+    border-radius: 10px;
+    cursor: pointer;
+    transition: all 0.2s;
+    font-family: inherit;
+  }
+  .btn-primary {
+    background: linear-gradient(135deg, #ffd700, #ffa500);
+    color: #1e3c72;
+  }
+  .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 6px 20px rgba(255,215,0,0.5); }
+  .btn-team {
+    background: linear-gradient(135deg, #4ade80, #22c55e);
+    color: #fff;
+  }
+  .btn-team:hover { transform: translateY(-2px); box-shadow: 0 6px 20px rgba(74,222,128,0.5); }
+  .btn-secondary {
+    background: rgba(255,255,255,0.15);
+    color: #fff;
+    border: 1px solid rgba(255,255,255,0.3);
+  }
+  .btn-secondary:hover { background: rgba(255,255,255,0.25); }
+  .btn-reset {
+    display: block;
+    margin: 30px auto 0;
+    background: rgba(255,255,255,0.1);
+    color: #fff;
+    border: 1px solid rgba(255,255,255,0.3);
+  }
+  .btn-reset:hover { background: rgba(255,0,0,0.3); }
+
+  .winner {
+    text-align: center;
+    margin-top: 20px;
+    font-size: 1.4em;
+    color: #ffd700;
+    font-weight: bold;
+    min-height: 30px;
+  }
+
+  @media (max-width: 700px) {
+    h1 { font-size: 1.6em; }
+    .board { grid-template-columns: repeat(5, 1fr); gap: 5px; }
+    .category { font-size: 0.7em; padding: 8px 4px; min-height: 70px; }
+    .cell { font-size: 1em; padding: 12px 2px; min-height: 60px; }
+    .modal { padding: 20px; }
+    .modal-question { font-size: 1em; }
+    .modal-answer { font-size: 1.1em; }
+  }
+</style>
+</head>
+<body>
+
+<h1>⚖️ Правовая игра ⚖️</h1>
+<p class="subtitle">Выберите категорию и стоимость вопроса. Отвечает команда, чья очередь.</p>
+
+<div class="teams" id="teams"></div>
+
+<div class="board" id="board"></div>
+
+<div class="winner" id="winner"></div>
+
+<button class="btn-reset" onclick="resetGame()">🔄 Новая игра</button>
+
+<!-- Modal -->
+<div class="modal-overlay" id="modal">
+  <div class="modal">
+    <div class="modal-category" id="modalCategory"></div>
+    <div class="modal-cost" id="modalCost"></div>
+    <div class="modal-question" id="modalQuestion"></div>
+    <div class="modal-answer" id="modalAnswer"></div>
+    <div class="modal-actions" id="modalActions">
+      <button class="btn-primary" id="showAnswerBtn" onclick="revealAnswer()">Показать ответ</button>
+    </div>
+    <div class="modal-actions" id="assignActions" style="display:none;margin-top:15px;">
+      <button class="btn-team" onclick="assignPoints(0)">✅ Команда 1</button>
+      <button class="btn-team" onclick="assignPoints(1)">✅ Команда 2</button>
+      <button class="btn-secondary" onclick="skipQuestion()">❌ Никто не ответил</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const categories = [
+  "Права и обязанности",
+  "Правовой словарь",
+  "Цифры и факты",
+  "Пословицы",
+  "Сказки"
+];
+
+const questions = {
+  "Права и обязанности": {
+    100: { q: "Действия в соответствии с законом.", a: "Обязанность" },
+    200: { q: "Законные возможности.", a: "Права" },
+    300: { q: "Люди, связанные родством, имущественными и неимущественными правами и обязанностями.", a: "Семья" },
+    400: { q: "То, что человек хочет, но без этого он может обойтись.", a: "Желания" },
+    500: { q: "То, что человеку очень нужно, он без этого не может обойтись.", a: "Потребности" }
+  },
+  "Правовой словарь": {
+    100: { q: "Человек, принадлежащий к постоянному населению государства.", a: "Гражданин" },
+    200: { q: "Человек, которому ещё не исполнилось 18 лет.", a: "Ребёнок" },
+    300: { q: "Открытое столкновение.", a: "Конфликт" },
+    400: { q: "Норма, поддерживаемая государством.", a: "Закон" },
+    500: { q: "Законная мера, применяемая к правонарушителю за преступление или проступок.", a: "Наказание" }
+  },
+  "Цифры и факты": {
+    100: { q: "Какое образование ты должен получить бесплатно по Конвенции?", a: "Начальное" },
+    200: { q: "Какое образование ты должен получить бесплатно по Конституции РФ?", a: "Девятилетнее" },
+    300: { q: "Гражданство родителей определяет гражданство ребёнка до какого возраста?", a: "До 14 лет" },
+    400: { q: "С какого возраста ребёнок подлежит уголовной ответственности за некоторые уголовные преступления?", a: "С 14 лет" },
+    500: { q: "С какого возраста ребёнок несёт уголовную ответственность за любые преступления?", a: "С 16 лет" }
+  },
+  "Пословицы": {
+    100: { q: "Закончи пословицу: «Украсть — в беду …»", a: "попасть" },
+    200: { q: "Закончи пословицу: «Не воровством добывают деньги, а …»", a: "ремеслом" },
+    300: { q: "Закончи пословицу: «Легко воровать, да тяжело …»", a: "отвечать" },
+    400: { q: "Закончи пословицу: «Хоть с умом воровать, а беды …»", a: "не миновать" },
+    500: { q: "Закончи пословицу: «Возможность украсть создаёт …»", a: "вора" }
+  },
+  "Сказки": {
+    100: { q: "Кто по отношению к кому в сказке «Волк и семеро козлят» нарушает право на жизнь?", a: "Волк по отношению к козлятам" },
+    200: { q: "Кто кого в сказке «Красная шапочка» подвергал жестокому, бесчеловечному обращению?", a: "Волк — бабушку и Красную шапочку" },
+    300: { q: "Кто кого в сказке «Лиса и заяц» лишил права владеть имуществом?", a: "Лиса — зайца" },
+    400: { q: "Кто кого в сказке «Золотой ключик» лишил имущества?", a: "Лиса Алиса и кот Базилио — Буратино" },
+    500: { q: "Кто кого в сказке «Дюймовочка» держал в подневольном состоянии?", a: "Мышь — Дюймовочку" }
+  }
+};
+
+const costs = [100, 200, 300, 400, 500];
+
+let teams = [
+  { name: "Команда 1", score: 0 },
+  { name: "Команда 2", score: 0 }
+];
+let usedCells = new Set();
+let currentCell = null;
+
+function renderTeams() {
+  const el = document.getElementById('teams');
+  el.innerHTML = teams.map((t, i) => `
+    <div class="team" id="team${i}">
+      <div class="team-name">${t.name}</div>
+      <div class="team-score" id="score${i}">${t.score}</div>
+    </div>
+  `).join('');
+}
+
+function renderBoard() {
+  const board = document.getElementById('board');
+  board.innerHTML = '';
+  // category headers
+  categories.forEach(cat => {
+    const div = document.createElement('div');
+    div.className = 'category';
+    div.textContent = cat;
+    board.appendChild(div);
+  });
+  // cost cells
+  costs.forEach(cost => {
+    categories.forEach(cat => {
+      const key = `${cat}|${cost}`;
+      const cell = document.createElement('div');
+      cell.className = 'cell';
+      cell.textContent = cost;
+      if (usedCells.has(key)) cell.classList.add('used');
+      else cell.onclick = () => openQuestion(cat, cost);
+      board.appendChild(cell);
+    });
+  });
+}
+
+function openQuestion(cat, cost) {
+  currentCell = { cat, cost };
+  document.getElementById('modalCategory').textContent = cat;
+  document.getElementById('modalCost').textContent = cost + ' баллов';
+  document.getElementById('modalQuestion').textContent = questions[cat][cost].q;
+  document.getElementById('modalAnswer').textContent = questions[cat][cost].a;
+  document.getElementById('modalAnswer').classList.remove('show');
+  document.getElementById('showAnswerBtn').style.display = 'inline-block';
+  document.getElementById('assignActions').style.display = 'none';
+  document.getElementById('modal').classList.add('show');
+}
+
+function revealAnswer() {
+  document.getElementById('modalAnswer').classList.add('show');
+  document.getElementById('showAnswerBtn').style.display = 'none';
+  document.getElementById('assignActions').style.display = 'flex';
+}
+
+function assignPoints(teamIndex) {
+  const { cat, cost } = currentCell;
+  teams[teamIndex].score += cost;
+  usedCells.add(`${cat}|${cost}`);
+  document.getElementById('score' + teamIndex).textContent = teams[teamIndex].score;
+  document.getElementById(`team${teamIndex}`).classList.add('active');
+  setTimeout(() => document.getElementById(`team${teamIndex}`).classList.remove('active'), 800);
+  closeModal();
+  renderBoard();
+  checkFinish();
+}
+
+function skipQuestion() {
+  const { cat, cost } = currentCell;
+  usedCells.add(`${cat}|${cost}`);
+  closeModal();
+  renderBoard();
+  checkFinish();
+}
+
+function closeModal() {
+  document.getElementById('modal').classList.remove('show');
+  currentCell = null;
+}
+
+function checkFinish() {
+  if (usedCells.size === categories.length * costs.length) {
+    let max = Math.max(...teams.map(t => t.score));
+    let winners = teams.filter(t => t.score === max);
+    let msg;
+    if (winners.length === 2) msg = `🤝 Ничья! Обе команды набрали ${max} баллов.`;
+    else msg = `🏆 Победила ${winners[0].name} с результатом ${max} баллов!`;
+    document.getElementById('winner').textContent = msg;
+  }
+}
+
+function resetGame() {
+  if (!confirm('Начать новую игру? Все результаты будут сброшены.')) return;
+  teams = [{ name: "Команда 1", score: 0 }, { name: "Команда 2", score: 0 }];
+  usedCells.clear();
+  document.getElementById('winner').textContent = '';
+  renderTeams();
+  renderBoard();
+}
+
+renderTeams();
+renderBoard();
+</script>
+
+</body>
+</html>
